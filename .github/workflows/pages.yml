@@ -4,8 +4,8 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "!docs/**"
+    paths-ignore:
+      - "docs/**"
   workflow_dispatch:
 concurrency:
   group: ${{ github.ref }}-${{ github.workflow }}
@@ -15,35 +15,39 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
     outputs:
       ui-version: ${{ steps.web.outputs.ui-ver }}
     env:
-      GIT_TOKEN: ${{secrets.REPO_TOKEN}}
+      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
     steps:
       - name: Setup timezone
         uses: szenius/set-timezone@v2.0
         with:
           timezoneLinux: "Asia/Shanghai"
       - name: Sync commit
-        uses: actions/checkout@v5
-        with:
-          token: ${{env.GIT_TOKEN}}
+        uses: actions/checkout@v7
       - name: Check sub-web commit
         id: web
         run: |
           cd $GITHUB_WORKSPACE
           echo "ui-ver=$(git rev-parse --short HEAD)" >> $GITHUB_OUTPUT
       - name: Use Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: "latest"
       - name: Get dependencies and build
+        env:
+          # GitHub Pages 项目站点托管在 /sub-web/ 子路径，资源需带此前缀
+          VITE_BASE: /sub-web/
         run: |
-          npm install -g pnpm@latest-10
+          npm install -g pnpm@latest-12
           pnpm install
           pnpm run build
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
@@ -56,7 +60,7 @@ jobs:
           sed -i 's/cloudflare_analytics_token/50c2fe99a72d4537884ce5951738ec23/' docs/index.html
           sudo rm -rf sub-web/*
       - name: Update sub-web
-        uses: EndBug/add-and-commit@v9
+        uses: EndBug/add-and-commit@v11
         with:
           author_email: mail@example.com
           default_author: github_actions
@@ -66,7 +70,7 @@ jobs:
           token: ${{env.GIT_TOKEN}}
       - name: Push to GithubCI
         if: ${{ github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           github-token: ${{env.GIT_TOKEN}}
           script: |
@@ -81,20 +85,20 @@ jobs:
 #    needs: prepare
 #    runs-on: ubuntu-latest
 #    env:
-#      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+#      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
 #      UI-VERSION: ${{ needs.prepare.outputs.ui-version }}
 #    steps:
 #      - name: Setup timezone
 #        uses: hoang-rio/set-timezone@v1.4
 #        with:
 #          timezoneLinux: "Asia/Shanghai"
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
 #      - name: Build CHANGELOG
 #        id: build_changelog
-#        uses: mikepenz/release-changelog-builder-action@v3.6.0
+#        uses: mikepenz/release-changelog-builder-action@v6.0.0
 #        with:
 #          configurationJson: |
 #            {
@@ -147,12 +151,12 @@ jobs:
 #      - name: Insert Changelog
 #        run: |
 #          echo "${{steps.build_changelog.outputs.changelog}}" >> $GITHUB_WORKSPACE/CHANGELOG.md
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
 #      - name: Insert Changelog
-#        uses: EndBug/add-and-commit@v9.1.4
+#        uses: EndBug/add-and-commit@v11
 #        with:
 #          author_email: mail@example.com
 #          default_author: github_actions
@@ -164,13 +168,13 @@ jobs:
 #    needs: prepare
 #    runs-on: ubuntu-latest
 #    env:
-#      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+#      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
 #    steps:
 #      - name: Setup timezone
 #        uses: hoang-rio/set-timezone@v1.4
 #        with:
 #          timezoneLinux: "Asia/Shanghai"
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}
@@ -187,14 +191,14 @@ jobs:
 #    needs: prepare
 #    runs-on: ubuntu-latest
 #    env:
-#      GIT_TOKEN: ${{secrets.ACTIONS_TOKEN}}
+#      GIT_TOKEN: ${{secrets.GITHUB_TOKEN}}
 #      VER: ${{ needs.prepare.outputs.ver }}
 #    steps:
 #      - name: Setup timezone
 #        uses: hoang-rio/set-timezone@v1.4
 #        with:
 #          timezoneLinux: "Asia/Shanghai"
-#      - uses: actions/checkout@v5
+#      - uses: actions/checkout@v7
 #        with:
 #          fetch-depth: 0
 #          token: ${{env.GIT_TOKEN}}

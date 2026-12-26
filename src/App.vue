@@ -1,11 +1,9 @@
 <template>
-  <div id="app">
+  <el-config-provider :locale="zhCn">
     <router-view />
-  </div>
+  </el-config-provider>
 </template>
 
-<script lang="ts">
-export default {
-  name: 'App',
-};
+<script setup lang="ts">
+import zhCn from 'element-plus/es/locale/lang/zh-cn';
 </script>

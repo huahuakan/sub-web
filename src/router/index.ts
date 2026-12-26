@@ -1,11 +1,10 @@
 import { createRouter, createWebHistory } from 'vue-router';
-import Subconverter from '../views/Subconverter.vue';
 
 const routes = [
   {
     path: '/',
     name: 'SubConverter',
-    component: Subconverter,
+    component: () => import('../views/Subconverter.vue'),
   },
 ];
 

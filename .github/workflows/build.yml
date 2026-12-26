@@ -3,8 +3,8 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "!docs/**"
+    paths-ignore:
+      - "docs/**"
   workflow_dispatch:
 concurrency:
   group: ${{ github.ref }}-${{ github.workflow }}
@@ -22,24 +22,24 @@ jobs:
         uses: szenius/set-timezone@v2.0
         with:
           timezoneLinux: "Asia/Shanghai"
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - name: Use Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: "latest"
       - name: Get dependencies and build
         run: |
-          npm install -g pnpm@latest-10
+          npm install -g pnpm@latest-12
           pnpm install
           pnpm run build
       - name: Upload
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
       - name: Push update to subconverter
         if: ${{ github.ref == 'refs/heads/main' }}
-        uses: actions/github-script@v8
+        uses: actions/github-script@v9
         with:
           github-token: ${{env.GIT_TOKEN}}
           script: |

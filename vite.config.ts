@@ -1,36 +1,42 @@
 import path from 'path';
 import { defineConfig } from 'vite';
-import { createVitePlugins } from './src/plugins/vite-plugins';
+import { createVitePlugins } from './src/plugins/vite-plugins.ts';
 
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command }) => {
   const isBuild = command === 'build';
-
+  // 默认 '/' 适配 subconverter 根目录托管；GitHub Pages 构建时注入 VITE_BASE='/sub-web/'
+  const base = process.env.VITE_BASE || '/';
   return {
-    plugins: createVitePlugins(isBuild),
+    base,
+    plugins: createVitePlugins(isBuild, base),
     build: {
       outDir: 'dist',
+      target: 'esnext',
       minify: 'esbuild',
       sourcemap: false,
       cssCodeSplit: true,
       rollupOptions: {
-        input: path.resolve(__dirname, 'index.html'),
+        input: path.resolve(import.meta.dirname, 'index.html'),
         output: {
-          manualChunks: {
-            // 将 Vue 相关库打包成一个 chunk
-            vue: ['vue', 'vue-router'],
-            // 将 UI 组件库打包成一个 chunk
-            'element-plus': ['element-plus'],
-            // 将图标库打包成一个 chunk
-            '@element-plus-icons': ['@element-plus/icons-vue'],
-            // 将网络请求库打包成一个 chunk
-            axios: ['axios']
+          manualChunks(id) {
+            if (id.includes('node_modules')) {
+              if (id.includes('/vue/') || id.includes('/vue-router/')) {
+                return 'vue';
+              }
+              if (id.includes('/axios/')) {
+                return 'axios';
+              }
+            }
           }
         }
       }
     },
+    esbuild: {
+      legalComments: 'none',
+    },
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, 'src'),
+        '@': path.resolve(import.meta.dirname, 'src'),
       }
     },
     define: {
